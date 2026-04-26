@@ -1,0 +1,75 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helper Functions ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isEmailVerified() {
+      return request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // --- Collection Rules ---
+
+    // USERS: Public read for leaderboard.
+    // Admin can manage everything.
+    match /users/{userId} {
+      allow get, list: if true; 
+      allow create: if isOwner(userId) && request.resource.data.role == 'student' && 
+                      request.resource.data.points == 0 && request.resource.data.level == 1;
+      allow update: if (isOwner(userId) && request.resource.data.role == resource.data.role && 
+                        request.resource.data.uid == userId) || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // GRADES: Public read, Admin write
+    match /grades/{gradeId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // SUBJECTS: Public read, Admin write
+    match /subjects/{subjectId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // LESSONS: Public read, Admin write
+    match /lessons/{lessonId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // MCQ SETS: Students can read, Admin/System can write
+    match /mcq_sets/{setId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // RESULTS: Student can read their own, Admin can read all.
+    match /results/{resultId} {
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+  }
+}

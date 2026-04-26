@@ -1,0 +1,93 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Stores user account information and gamification stats.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string", "format": "uri" },
+        "role": { "type": "string", "enum": ["student", "admin"] },
+        "points": { "type": "number" },
+        "level": { "type": "number" },
+        "badges": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["uid", "email", "role", "points", "level"]
+    },
+    "GradeLevel": {
+      "title": "Grade Level",
+      "description": "Represents a class level (e.g., Class 10).",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "order": { "type": "number" }
+      },
+      "required": ["name", "order"]
+    },
+    "Subject": {
+      "title": "Subject",
+      "description": "A subject within a grade level (e.g., Physics).",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "gradeId": { "type": "string" },
+        "description": { "type": "string" },
+        "icon": { "type": "string" }
+      },
+      "required": ["name", "gradeId"]
+    },
+    "Lesson": {
+      "title": "Lesson",
+      "description": "A specific lesson topic with video content.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "gradeId": { "type": "string" },
+        "youtubeId": { "type": "string" },
+        "order": { "type": "number" },
+        "duration": { "type": "string" }
+      },
+      "required": ["title", "subjectId", "youtubeId"]
+    },
+    "TestResult": {
+      "title": "Test Result",
+      "description": "Record of a student completing an MCQ test.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "mcqSetId": { "type": "string" },
+        "score": { "type": "number" },
+        "total": { "type": "number" },
+        "pointsEarned": { "type": "number" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "score", "total"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Individual user profiles."
+    },
+    "/grades/{gradeId}": {
+      "schema": "GradeLevel",
+      "description": "List of available grades/classes."
+    },
+    "/subjects/{subjectId}": {
+      "schema": "Subject",
+      "description": "Subjects grouped by grade."
+    },
+    "/lessons/{lessonId}": {
+      "schema": "Lesson",
+      "description": "Lesson content for subjects."
+    },
+    "/results/{resultId}": {
+      "schema": "TestResult",
+      "description": "Historical test scores for users."
+    }
+  }
+}
